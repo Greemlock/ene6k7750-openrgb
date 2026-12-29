@@ -1,0 +1,28 @@
+--- a/Controllers/LianLiController/LianLiControllerDetect.cpp
++++ b/Controllers/LianLiController/LianLiControllerDetect.cpp
+@@ -102,6 +102,25 @@
+                 if(descriptor.idVendor  == ENE_USB_VID
+                 && descriptor.idProduct == UNI_HUB_PID)
+                 {
++                    /*-------------------------------------------------*\
++                    | MAXSUN motherboards use the same VID:PID for their |
++                    | ENE 6K7750 ARGB controller ("MS-ARGB"), which has  |
++                    | its own driver: leave it alone                     |
++                    \*-------------------------------------------------*/
++                    libusb_device_handle*   probe_handle            = nullptr;
++                    unsigned char           probe_product[64]       = {0};
++
++                    if(libusb_open(device, &probe_handle) >= 0)
++                    {
++                        libusb_get_string_descriptor_ascii(probe_handle, descriptor.iProduct, probe_product, sizeof(probe_product) - 1);
++                        libusb_close(probe_handle);
++                    }
++
++                    if(std::string((const char*)probe_product) == "MS-ARGB")
++                    {
++                        continue;
++                    }
++
+                     LianLiUniHubController*     controller     = new LianLiUniHubController(device, &descriptor);
+                     RGBController_LianLiUniHub* rgb_controller = new RGBController_LianLiUniHub(controller);
+ 
